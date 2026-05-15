@@ -1,166 +1,235 @@
 <!DOCTYPE html>
 <html>
+
 <head>
   <meta charset="UTF-8">
   <title>掲示板</title>
+
   <style>
-body {
-  font-family: Arial, sans-serif;
-  background-color: #f5f5f5;
-  margin: 0;
-  padding: 20px;
-}
 
-h1, h2 {
-  color: #333;
-}
+    body{
+      font-family:sans-serif;
+      background:#f5f5f5;
+      padding:20px;
+    }
 
-.container {
-  max-width: 800px;
-  margin: auto;
-}
+    .box{
+      background:white;
+      padding:20px;
+      margin-bottom:20px;
+      border-radius:10px;
+    }
 
-.card {
-  background: white;
-  padding: 15px;
-  margin-bottom: 15px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
+    li{
+      cursor:pointer;
+      margin-bottom:10px;
+    }
 
-ul {
-  list-style: none;
-  padding: 0;
-}
+  </style>
 
-li {
-  padding: 10px;
-  border-bottom: 1px solid #eee;
-  cursor: pointer;
-}
-
-li:hover {
-  background-color: #f0f0f0;
-}
-
-input {
-  padding: 10px;
-  width: 70%;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-}
-
-button {
-  padding: 10px 15px;
-  border: none;
-  background-color: #007bff;
-  color: white;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-button:hover {
-  background-color: #0056b3;
-}
-</style>
 </head>
-<body>
 
-<div class="container">
+<body>
 
   <h1>掲示板</h1>
 
-  <div class="card">
-    <input id="threadInput" placeholder="スレタイトルを書く">
-    <button onclick="createThread()">スレ作成</button>
+  <div class="box">
+
+    <input id="threadInput" placeholder="スレタイトル">
+    <button onclick="createThread()">
+      スレ作成
+    </button>
+
   </div>
 
-  <div class="card">
+
+  <div class="box">
+
     <h2>スレ一覧</h2>
+
     <ul id="threadList"></ul>
+
   </div>
 
-  <div class="card">
-    <h2>コメント</h2>
+
+  <div class="box">
+
+    <h2 id="threadTitle">
+      スレを選択してください
+    </h2>
+
     <ul id="commentList"></ul>
 
-    <input id="nameInput" placeholder="名前（空で名無し）">
-    <input id="commentInput" placeholder="コメントを書く">
-    <button onclick="postComment()">投稿</button>
+    <input id="nameInput" placeholder="名前">
+
+    <input id="commentInput" placeholder="コメント">
+
+    <button onclick="postComment()">
+      投稿
+    </button>
+
   </div>
 
-</div>
 
 <script>
+
 let currentThreadId = null;
 
+
 // スレ一覧取得
-fetch("/threads")
-  .then(res => res.json())
-  .then(data => {
-    const list = document.getElementById("threadList");
-    data.forEach(thread => {
-      const li = document.createElement("li");
-      li.textContent = thread.title;
-      li.onclick = () => loadComments(thread.id);
-      list.appendChild(li);
+function loadThreads(){
+
+  fetch("/threads")
+    .then(res => res.json())
+    .then(data => {
+
+      const list =
+        document.getElementById("threadList");
+
+      list.innerHTML = "";
+
+      data.forEach(thread => {
+
+        const li =
+          document.createElement("li");
+
+        li.textContent = thread.title;
+
+        li.onclick = () => {
+
+          loadComments(
+            thread.id,
+            thread.title
+          );
+
+        };
+
+        list.appendChild(li);
+
+      });
+
     });
+
+}
+
+
+function createThread(){
+
+  const input =
+    document.getElementById("threadInput");
+
+  fetch("/threads", {
+
+    method:"POST",
+
+    headers:{
+      "Content-Type":"application/json"
+    },
+
+    body:JSON.stringify({
+      title:input.value
+    })
+
+  })
+  .then(() => {
+
+    input.value = "";
+
+    loadThreads();
+
   });
 
+}
+
+
 // コメント取得
-function loadComments(threadId) {
+function loadComments(threadId, threadTitle){
+
   currentThreadId = threadId;
+
+  document.getElementById(
+    "threadTitle"
+  ).textContent = threadTitle;
 
   fetch(`/threads/${threadId}/comments`)
     .then(res => res.json())
     .then(data => {
-      const list = document.getElementById("commentList");
+
+      const list =
+        document.getElementById("commentList");
+
       list.innerHTML = "";
 
       data.forEach(comment => {
-        const li = document.createElement("li");
-        li.textContent = comment.content;
+
+        const li =
+          document.createElement("li");
+
+        li.innerHTML = `
+          <strong>${comment.name}</strong>
+          <br>
+          ${comment.content}
+        `;
+
         list.appendChild(li);
+
       });
+
     });
+
 }
+
 
 // コメント投稿
-function postComment() {
-  const contentInput = document.getElementById("commentInput");
-  const nameInput = document.getElementById("nameInput");
+function postComment(){
+
+  if(!currentThreadId){
+
+    alert("スレを選択してください");
+
+    return;
+
+  }
+
+  const commentInput =
+    document.getElementById("commentInput");
+
+  const nameInput =
+    document.getElementById("nameInput");
 
   fetch(`/threads/${currentThreadId}/comments`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      content: contentInput.value,
-      name: nameInput.value
-    })
-  }).then(() => {
-    contentInput.value = "";
-    nameInput.value = "";
-    loadComments(currentThreadId);
-  });
-}
-function createThread() {
-  const input = document.getElementById("threadInput");
 
-  fetch("/threads", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
+    method:"POST",
+
+    headers:{
+      "Content-Type":"application/json"
     },
-    body: JSON.stringify({
-      title: input.value
+
+    body:JSON.stringify({
+
+      content:commentInput.value,
+
+      name:nameInput.value
+
     })
-  }).then(() => {
-    input.value = "";
-    location.reload(); // 一旦リロードで一覧更新
+
+  })
+  .then(() => {
+
+    commentInput.value = "";
+
+    loadComments(
+      currentThreadId,
+      document.getElementById("threadTitle").textContent
+    );
+
   });
+
 }
+
+
+loadThreads();
+
 </script>
 
 </body>
